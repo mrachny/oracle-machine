@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (gitignored) and fill in with values discovered
+# via the OCI CLI after `oci session authenticate`.
+
+oci_profile      = "DEFAULT"
+region           = "us-ashburn-1"
+compartment_ocid = "ocid1.tenancy.oc1..xxxxxxx"

@@ -1,0 +1,14 @@
+# Hostnames autonomous agents (group: agent-autonomous) are allowed to reach.
+# One per line. Resolved and loaded into the `agent_allow` ipset every 5 minutes
+# by agent-egress-refresh.timer, so CDN/DNS rotation doesn't need manual upkeep.
+# Edit this file, no need to touch the firewall rules themselves.
+api.anthropic.com
+github.com
+api.github.com
+objects.githubusercontent.com
+codeload.github.com
+registry.npmjs.org
+identity.bitwarden.com
+api.bitwarden.com
+vercel.com
+api.vercel.com

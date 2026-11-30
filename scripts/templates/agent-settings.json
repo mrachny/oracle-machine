@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Read",
+      "Edit",
+      "Agent"
+    ],
+    "deny": [
+      "Read(/etc/agent-host/**)",
+      "Read(/home/*/.secrets/**)",
+      "Read(/home/*/.ssh/**)",
+      "Read(**/.env*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(nc:*)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(sudo:*)",
+      "Bash(git push --force*)",
+      "Bash(git push *--force*)",
+      "Bash(rm -rf*)",
+      "WebFetch"
+    ]
+  }
+}

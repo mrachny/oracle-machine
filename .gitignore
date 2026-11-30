@@ -1,0 +1,27 @@
+# Terraform
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/*.tfvars
+!terraform/*.tfvars.example
+terraform/crash.log
+terraform/override.tf
+terraform/override.tf.json
+
+# OCI / SSH
+*.pem
+*.key
+oci_api_key*
+id_rsa*
+id_ed25519*
+
+# Secrets - never commit real values
+secrets/
+*.env
+!*.env.example
+
+# OS / editor
+.DS_Store
+
+bwteampalte.zip

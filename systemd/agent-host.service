@@ -1,0 +1,15 @@
+[Unit]
+Description=Agent host stack (n8n + LangGraph Platform), secrets via Bitwarden
+After=docker.service network-online.target tailscaled.service
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/agent-host/compose
+ExecStart=/opt/agent-host/scripts/compose-up.sh
+ExecStop=/usr/bin/docker compose -f /opt/agent-host/compose/docker-compose.yml down
+
+[Install]
+WantedBy=multi-user.target

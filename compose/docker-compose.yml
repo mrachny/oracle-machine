@@ -1,0 +1,71 @@
+name: agent-host
+
+networks:
+  agent-host-net:
+    driver: bridge
+
+volumes:
+  n8n_data:
+  langgraph_postgres_data:
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    networks: [agent-host-net]
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      N8N_ENCRYPTION_KEY: "${N8N_ENCRYPTION_KEY}"
+      N8N_HOST: "${N8N_HOST:-localhost}"
+      N8N_PROTOCOL: "https"
+      N8N_PORT: "5678"
+      WEBHOOK_URL: "https://${N8N_HOST:-localhost}/"
+      GENERIC_TIMEZONE: "${TZ:-UTC}"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  langgraph-postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks: [agent-host-net]
+    environment:
+      POSTGRES_USER: langgraph
+      POSTGRES_PASSWORD: "${LANGGRAPH_POSTGRES_PASSWORD}"
+      POSTGRES_DB: langgraph
+    volumes:
+      - langgraph_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langgraph"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  langgraph-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [agent-host-net]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  langgraph-api:
+    build:
+      context: ../langgraph
+    restart: unless-stopped
+    networks: [agent-host-net]
+    ports:
+      - "127.0.0.1:8123:8000"
+    environment:
+      LANGSMITH_API_KEY: "${LANGSMITH_API_KEY}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY}"
+      DATABASE_URI: "postgres://langgraph:${LANGGRAPH_POSTGRES_PASSWORD}@langgraph-postgres:5432/langgraph?sslmode=disable"
+      REDIS_URI: "redis://:${REDIS_PASSWORD}@langgraph-redis:6379"
+    depends_on:
+      langgraph-postgres:
+        condition: service_healthy
+      langgraph-redis:
+        condition: service_healthy

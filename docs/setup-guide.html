@@ -1,0 +1,725 @@
+<title>Agent Host Setup Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: fixed left step-rail + scrolling detail pane; collapses to a top progress bar + stacked content on phones */
+:root{
+  --bg:#f2f4f6; --surface:#ffffff; --border:#d7dde3; --fg:#171f2b; --fg-muted:#5a6676;
+  --accent:#1c6e68; --accent-ink:#e9f7f4; --accent-soft:#deeeec;
+  --good:#2f7d4f; --good-soft:#e4f3e9; --warn:#a85d1d; --warn-soft:#f6e9db;
+  --code-bg:#121720; --code-fg:#d7e2ea; --code-border:#232b36;
+  --font-display:'Space Grotesk',sans-serif; --font-body:'Inter',sans-serif; --font-mono:'IBM Plex Mono',monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11161d; --surface:#171d26; --border:#2b3440; --fg:#e7edf2; --fg-muted:#93a0ad;
+    --accent:#5fd1c4; --accent-ink:#0c2220; --accent-soft:#193a37;
+    --good:#58d489; --good-soft:#133626; --warn:#e3a368; --warn-soft:#3a2a16;
+    --code-bg:#0b0e13; --code-fg:#d7e2ea; --code-border:#232b36;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11161d; --surface:#171d26; --border:#2b3440; --fg:#e7edf2; --fg-muted:#93a0ad;
+  --accent:#5fd1c4; --accent-ink:#0c2220; --accent-soft:#193a37;
+  --good:#58d489; --good-soft:#133626; --warn:#e3a368; --warn-soft:#3a2a16;
+  --code-bg:#0b0e13; --code-fg:#d7e2ea; --code-border:#232b36;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--font-body);
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));
+}
+h1,h2,h3{font-family:var(--font-display); text-wrap:balance; margin:0}
+code,pre,.mono{font-family:var(--font-mono)}
+a{color:var(--accent)}
+.wrap{max-width:1180px; margin:0 auto; padding-block:28px 64px}
+
+/* header */
+.masthead{display:flex; flex-direction:column; gap:4px; margin-bottom:18px}
+.eyebrow{font-family:var(--font-mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent)}
+.masthead h1{font-size:clamp(26px,4vw,34px); font-weight:700}
+.masthead p{color:var(--fg-muted); margin:4px 0 0; max-width:62ch; line-height:1.5}
+
+.progress-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; margin:18px 0; display:flex; flex-direction:column; gap:10px}
+.progress-row{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.progress-row strong{font-family:var(--font-display); font-size:15px}
+.progress-row span{font-family:var(--font-mono); font-size:13px; color:var(--fg-muted)}
+.bar{height:8px; border-radius:99px; background:var(--border); overflow:hidden}
+.bar > i{display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .25s ease; width:0%}
+
+/* setup choices */
+.choices{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:18px 0 26px}
+@media (max-width:720px){.choices{grid-template-columns:1fr}}
+.choice-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px}
+.choice-card h3{font-size:14px; letter-spacing:.02em}
+.choice-card .sub{color:var(--fg-muted); font-size:12.5px; margin:3px 0 12px; line-height:1.4}
+.opt{display:flex; align-items:flex-start; gap:10px; padding:9px 10px; border-radius:10px; cursor:pointer; border:1px solid transparent}
+.opt:hover{background:var(--accent-soft)}
+.opt input{margin-top:3px; accent-color:var(--accent)}
+.opt .t{font-weight:600; font-size:13.5px}
+.opt .d{color:var(--fg-muted); font-size:12.5px; line-height:1.4}
+.tag{display:inline-block; font-family:var(--font-mono); font-size:10.5px; letter-spacing:.04em; text-transform:uppercase; padding:1px 7px; border-radius:99px; background:var(--accent-soft); color:var(--accent); margin-left:6px; vertical-align:1px}
+.tag.warn{background:var(--warn-soft); color:var(--warn)}
+
+/* layout */
+.layout{display:grid; grid-template-columns:270px 1fr; gap:22px; align-items:flex-start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+nav.steps{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:8px; position:sticky; top:14px; max-height:calc(100vh - 28px); overflow:auto}
+@media (max-width:860px){nav.steps{position:static; max-height:none}}
+nav.steps button{
+  width:100%; display:flex; align-items:center; gap:10px; text-align:left; background:transparent; border:none;
+  padding:9px 10px; border-radius:9px; cursor:pointer; color:var(--fg); font:inherit; font-size:13px;
+}
+nav.steps button:hover{background:var(--accent-soft)}
+nav.steps button.active{background:var(--accent); color:var(--accent-ink)}
+nav.steps button.active .num{background:var(--accent-ink); color:var(--accent)}
+.num{flex:0 0 auto; width:22px; height:22px; border-radius:50%; background:var(--border); color:var(--fg-muted); font-family:var(--font-mono); font-size:11px; display:flex; align-items:center; justify-content:center}
+nav.steps button.done .num{background:var(--good); color:var(--good-soft)}
+nav.steps button .lbl{flex:1; min-width:0; line-height:1.3}
+nav.steps button .branch{display:block; font-size:10.5px; color:inherit; opacity:.75}
+nav.steps hr{border:none; border-top:1px solid var(--border); margin:8px 4px}
+.reset-link{display:block; width:100%; text-align:left; background:none; border:none; color:var(--fg-muted); font:inherit; font-size:11.5px; padding:8px 10px; cursor:pointer}
+.reset-link:hover{color:var(--fg)}
+
+main.content{min-width:0}
+.step{display:none; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px 24px 20px}
+.step.active{display:block}
+.step-head{display:flex; align-items:center; gap:12px; margin-bottom:4px}
+.step-head .num{width:30px; height:30px; font-size:13px; background:var(--accent-soft); color:var(--accent)}
+.step-head h2{font-size:21px}
+.optional-pill{font-family:var(--font-mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--fg-muted); border:1px solid var(--border); padding:2px 8px; border-radius:99px}
+.step p{line-height:1.6; color:var(--fg); margin:12px 0}
+.step p.muted,.lead{color:var(--fg-muted)}
+.step ul,.step ol{line-height:1.6; margin:10px 0; padding-left:1.3em}
+.step li{margin:4px 0}
+.step h4{font-size:13.5px; margin:20px 0 8px; display:flex; align-items:center; gap:8px}
+.step h4 .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+.get{background:var(--accent-soft); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin:12px 0}
+.get .hd{font-family:var(--font-mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:4px}
+.get ul{margin:4px 0 0; padding-left:1.1em}
+.get li{font-size:13px; line-height:1.55}
+
+.warnbox{background:var(--warn-soft); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin:12px 0; font-size:13.5px; line-height:1.55}
+.warnbox strong{color:var(--warn)}
+
+.code{position:relative; background:var(--code-bg); border:1px solid var(--code-border); border-radius:10px; margin:10px 0; overflow:hidden}
+.code pre{margin:0; padding:12px 44px 12px 14px; color:var(--code-fg); font-size:12.6px; line-height:1.55; overflow-x:auto; white-space:pre}
+.copy-btn{
+  position:absolute; top:8px; right:8px; background:var(--surface); border:1px solid var(--border); color:var(--fg-muted);
+  font-family:var(--font-mono); font-size:10.5px; letter-spacing:.03em; text-transform:uppercase; border-radius:7px; padding:5px 8px; cursor:pointer;
+}
+.copy-btn:hover{color:var(--fg); border-color:var(--accent)}
+.copy-btn:focus-visible,.opt input:focus-visible,nav.steps button:focus-visible,.foot-btn:focus-visible,.copy-btn:focus-visible,.check:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+.branch{display:none}
+body[data-secrets="bitwarden"] .branch[data-secrets="bitwarden"]{display:block}
+body[data-secrets="apikey"] .branch[data-secrets="apikey"]{display:block}
+body[data-secrets="skip"] .branch[data-secrets="skip"]{display:block}
+body[data-vpn="tailscale"] .branch[data-vpn="tailscale"]{display:block}
+body[data-vpn="skip"] .branch[data-vpn="skip"]{display:block}
+.branch-pane{border-left:3px solid var(--accent); padding-left:14px; margin:14px 0}
+
+.step-foot{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:22px; padding-top:16px; border-top:1px solid var(--border)}
+.check{display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; color:var(--fg-muted)}
+.check input{width:16px; height:16px; accent-color:var(--good)}
+.navbtns{display:flex; gap:8px}
+.foot-btn{font-family:var(--font-body); font-weight:600; font-size:13px; padding:9px 16px; border-radius:9px; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--fg)}
+.foot-btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.foot-btn:hover{border-color:var(--accent)}
+.foot-btn:disabled{opacity:.4; cursor:default}
+
+@media (prefers-reduced-motion: reduce){.bar > i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <span class="eyebrow">Self-hosted · Oracle Always Free tier</span>
+    <h1>Agent Host Setup Guide</h1>
+    <p>Turns a free Oracle Cloud ARM VM into a host for Claude Code — locked down, with secrets kept out of chat, and (optionally) a workflow stack alongside it. Everything below is generic: swap in your own accounts, keys and values as you go. Your progress is saved in this browser only.</p>
+  </header>
+
+  <div class="progress-card">
+    <div class="progress-row">
+      <strong id="progress-label">Step 1 of 13</strong>
+      <span id="progress-count">0 of 13 complete</span>
+    </div>
+    <div class="bar"><i id="progress-bar"></i></div>
+  </div>
+
+  <div class="choices">
+    <div class="choice-card">
+      <h3>Secret storage</h3>
+      <div class="sub">How API keys and other secrets get onto the VM. Changes what Step 9 (and Step 11, if you use it) shows you.</div>
+      <label class="opt"><input type="radio" name="secrets" value="bitwarden" checked>
+        <span><span class="t">Bitwarden Secrets Manager</span><span class="tag">recommended</span><br><span class="d">Secrets live encrypted in Bitwarden; the VM pulls them fresh at every start. Needed for the optional n8n/LangGraph stack (Step 12).</span></span>
+      </label>
+      <label class="opt"><input type="radio" name="secrets" value="apikey">
+        <span><span class="t">Flat API-key file</span><br><span class="d">Just your Anthropic key, saved to a root-only file on the VM. Simpler, but doesn't cover multi-secret setups.</span></span>
+      </label>
+      <label class="opt"><input type="radio" name="secrets" value="skip">
+        <span><span class="t">Skip — do it by hand</span><span class="tag warn">manual</span><br><span class="d">No automation. You export env vars / write .env files yourself whenever a script would otherwise need one.</span></span>
+      </label>
+    </div>
+    <div class="choice-card">
+      <h3>Remote access</h3>
+      <div class="sub">How you'll reach the VM over SSH (and any UI it runs) once it's locked down. Changes what Step 8 shows you.</div>
+      <label class="opt"><input type="radio" name="vpn" value="tailscale" checked>
+        <span><span class="t">Tailscale</span><span class="tag">recommended</span><br><span class="d">Free personal VPN mesh. SSH (and anything else) only reachable from devices on your tailnet — works from anywhere, survives IP changes.</span></span>
+      </label>
+      <label class="opt"><input type="radio" name="vpn" value="skip">
+        <span><span class="t">Skip — restrict by IP</span><span class="tag warn">manual</span><br><span class="d">No VPN. SSH is restricted to your current public IP at both the cloud firewall and the VM — you re-open it yourself if that IP changes.</span></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="layout">
+    <nav class="steps" id="step-nav"></nav>
+    <main class="content" id="step-content">
+
+      <section class="step" data-step="1">
+        <div class="step-head"><span class="num">1</span><h2>Accounts &amp; local tools</h2></div>
+        <p class="lead">Everything you need before touching a terminal. Create the accounts, install the tools, then move to Step 2.</p>
+
+        <h4><span class="dot"></span>Accounts to create</h4>
+        <div class="get">
+          <div class="hd">Get these from</div>
+          <ul>
+            <li><strong>GitHub</strong> — <a href="https://github.com/signup" target="_blank" rel="noopener">github.com</a>, if you don't already have one. You'll need it to get a copy of the automation repo onto your own machine.</li>
+            <li><strong>Oracle Cloud "Always Free" account</strong> — <a href="https://www.oracle.com/cloud/free/" target="_blank" rel="noopener">oracle.com/cloud/free</a>. Needs a phone number and a real credit or debit card for identity verification (a temporary authorization hold may appear and clear itself in a few days — Always Free resources themselves aren't billed as long as you stay within the free shapes used here). <strong>Pick your home region carefully during signup</strong> — it's permanent, and Always Free resources only run in that one region.</li>
+            <li><strong>Anthropic Console account</strong> — <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a>. Gives you an API key. You can also run Claude Code logged into a Claude.ai subscription instead — more in Step 10.</li>
+          </ul>
+        </div>
+        <div class="branch-pane branch" data-secrets="bitwarden">
+          <p class="muted" style="margin:0">Because you picked <strong>Bitwarden Secrets Manager</strong>: also create a free account at <a href="https://bitwarden.com/" target="_blank" rel="noopener">bitwarden.com</a> if you don't have one.</p>
+        </div>
+        <div class="branch-pane branch" data-vpn="tailscale">
+          <p class="muted" style="margin:0">Because you picked <strong>Tailscale</strong>: also create a free account at <a href="https://tailscale.com/" target="_blank" rel="noopener">tailscale.com</a>.</p>
+        </div>
+
+        <h4><span class="dot"></span>Tools to install on your own computer</h4>
+        <p>Not the VM — these run locally, to create and reach the VM.</p>
+        <ul>
+          <li><strong>git</strong> and an <strong>SSH client</strong> (usually preinstalled on macOS/Linux; on Windows use Git Bash or WSL).</li>
+          <li><strong>Terraform</strong>, version 1.9.0 or newer — <a href="https://developer.hashicorp.com/terraform/install" target="_blank" rel="noopener">developer.hashicorp.com/terraform/install</a>, or <code>brew install terraform</code> / <code>choco install terraform</code>.</li>
+          <li><strong>OCI CLI</strong> — covered in Step 4.</li>
+        </ul>
+        <div class="warnbox"><strong>Only if you turn on the optional stack in Step 12:</strong> a free <a href="https://smith.langchain.com/" target="_blank" rel="noopener">smith.langchain.com</a> (LangSmith) account. Skip this for now.</div>
+
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="1"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev" disabled>&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="2">
+        <div class="step-head"><span class="num">2</span><h2>Get the repo</h2></div>
+        <p>Whoever shared this automation with you needs to get you a copy of it — a GitHub invite to a private repo, a link to a public fork, or a zip export all end the same way: a folder on your own computer with every file in it.</p>
+        <div class="code"><pre>git clone &lt;the-url-you-were-given&gt; oracle-machine
+cd oracle-machine</pre><button class="copy-btn">Copy</button></div>
+        <p>If you only received a zip, extract it instead and <code>cd</code> into the folder.</p>
+        <div class="warnbox">This provisions a brand-new VM under <strong>your own</strong> Oracle account — you're not borrowing anyone else's cloud account or machine. Every value you fill in from here on (keys, IDs, IPs) is yours, not the original author's.</div>
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="2"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="3">
+        <div class="step-head"><span class="num">3</span><h2>Generate your own SSH key</h2></div>
+        <p>The VM will trust whoever holds the private half of this key — so it has to be a key only you have.</p>
+        <div class="code"><pre>ssh-keygen -t ed25519 -f ~/.ssh/oracle_agent_host -C "you@example.com"</pre><button class="copy-btn">Copy</button></div>
+        <p>A passphrase is optional but recommended. This creates two files: <code>~/.ssh/oracle_agent_host</code> (private — never share it) and <code>~/.ssh/oracle_agent_host.pub</code> (public — safe to share, this is what goes on the VM).</p>
+        <h4><span class="dot"></span>Replace the key already in the repo</h4>
+        <div class="warnbox"><strong>Important:</strong> <code>terraform/files/ssh_authorized_key.pub</code> ships in the repo with the original author's public key baked in. If you leave it as-is, <em>they'll</em> be able to SSH into <em>your</em> VM — and you won't. Overwrite it with your own:</div>
+        <div class="code"><pre>cp ~/.ssh/oracle_agent_host.pub terraform/files/ssh_authorized_key.pub</pre><button class="copy-btn">Copy</button></div>
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="3"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="4">
+        <div class="step-head"><span class="num">4</span><h2>OCI CLI &amp; your account details</h2></div>
+        <p>Install the OCI command-line tool and sign in once with a browser. This both authenticates you and hands you most of the values Terraform needs.</p>
+        <div class="get">
+          <div class="hd">Get it from</div>
+          <ul><li><a href="https://docs.oracle.com/iaas/Content/API/SDKDocs/cliinstall.htm" target="_blank" rel="noopener">docs.oracle.com — OCI CLI install guide</a> (Linux/macOS install script, Homebrew, Windows installer/Chocolatey all covered there).</li></ul>
+        </div>
+        <div class="code"><pre>bash -c "$(curl -L https://raw.githubusercontent.com/oracle/oci-cli/master/scripts/install/install.sh)"
+oci --version</pre><button class="copy-btn">Copy</button></div>
+        <p>Sign in — this opens a browser window, logs you into the Oracle account from Step 1, and asks you to pick your home region:</p>
+        <div class="code"><pre>oci session authenticate</pre><button class="copy-btn">Copy</button></div>
+        <p>This writes a profile (default name <code>DEFAULT</code>) into <code>~/.oci/config</code> — and that file already contains three of the four values you need next:</p>
+        <div class="code"><pre>cat ~/.oci/config</pre><button class="copy-btn">Copy</button></div>
+        <ul>
+          <li><strong>profile name</strong> — the <code>[DEFAULT]</code> (or whatever you named it) section header</li>
+          <li><strong>region</strong> — the <code>region=</code> line</li>
+          <li><strong>tenancy/compartment OCID</strong> — the <code>tenancy=</code> line (this is the root compartment; use it as-is unless you deliberately created a sub-compartment in the OCI console)</li>
+        </ul>
+        <p>Two more values aren't in that file — look them up with the CLI, using the tenancy OCID you just copied:</p>
+        <h4><span class="dot"></span>Availability domain</h4>
+        <div class="code"><pre>oci iam availability-domain list --compartment-id &lt;your-tenancy-ocid&gt;</pre><button class="copy-btn">Copy</button></div>
+        <p>Copy the <code>name</code> field exactly (it looks like <code>AbCd:REGION-AD-1</code>) — you'll paste it into a Terraform file in Step 5.</p>
+        <h4><span class="dot"></span>ARM64 Ubuntu 24.04 image OCID</h4>
+        <p>Image OCIDs are region-specific — the one already in the repo belongs to the original author's region and won't work in yours.</p>
+        <div class="code"><pre>oci compute image list \
+  --compartment-id &lt;your-tenancy-ocid&gt; \
+  --operating-system "Canonical Ubuntu" \
+  --operating-system-version "24.04" \
+  --shape "VM.Standard.A1.Flex" \
+  --sort-by TIMECREATED --sort-order DESC \
+  --query "data[0].id" --raw-output</pre><button class="copy-btn">Copy</button></div>
+        <p class="muted">If that returns nothing, check the OCI Console instead: Compute → Images, filtered to "Canonical Ubuntu" and the A1.Flex (ARM) shape.</p>
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="4"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="5">
+        <div class="step-head"><span class="num">5</span><h2>Fill in Terraform values</h2></div>
+        <p>Four values from Step 4 go into two places: a <code>.tfvars</code> file (gitignored, so it's never committed), and two lines directly inside <code>terraform/instance.tf</code> that this repo doesn't expose as variables.</p>
+        <div class="code"><pre>cd terraform
+cp terraform.tfvars.example terraform.tfvars</pre><button class="copy-btn">Copy</button></div>
+        <p>Edit <code>terraform/terraform.tfvars</code>:</p>
+        <div class="code"><pre>oci_profile      = "DEFAULT"          # the profile name from ~/.oci/config
+region           = "&lt;your-region&gt;"    # the region= line from ~/.oci/config
+compartment_ocid = "&lt;your-tenancy-ocid&gt;"</pre><button class="copy-btn">Copy</button></div>
+        <p>Then open <code>terraform/instance.tf</code> and replace two hardcoded values — your own availability domain and image OCID from Step 4:</p>
+        <div class="code"><pre>availability_domain = "&lt;your-availability-domain-name&gt;"
+...
+source_id = "&lt;your-arm64-ubuntu-24.04-image-ocid&gt;"</pre><button class="copy-btn">Copy</button></div>
+        <p class="muted">(The <code>ssh_public_key_path</code> variable in <code>variables.tf</code> isn't actually wired to anything — the file that matters is <code>terraform/files/ssh_authorized_key.pub</code>, which you already replaced in Step 3. Double-check it holds your key, not the original one.)</p>
+
+        <h4><span class="dot"></span>One more edit — temporary SSH access</h4>
+        <div class="warnbox"><code>terraform/network.tf</code> ships with SSH already restricted to the Tailscale CGNAT range (<code>100.64.0.0/10</code>) — that's the <em>locked-down</em> state of the machine this repo was copied from, not a safe starting point for a fresh VM. Left as-is, nothing (not even you) can SSH in — including to install Tailscale in the first place.</div>
+        <p>Find your own current public IP, on your own computer:</p>
+        <div class="code"><pre>curl -4 ifconfig.me</pre><button class="copy-btn">Copy</button></div>
+        <p>Then open <code>terraform/network.tf</code> and change the TCP/22 ingress rule's <code>source</code> to that address instead:</p>
+        <div class="code"><pre>  ingress_security_rules {
+    source      = "&lt;your-ip&gt;/32"   # was "100.64.0.0/10"
+    source_type = "CIDR_BLOCK"
+    protocol    = "6" # TCP
+    ...</pre><button class="copy-btn">Copy</button></div>
+        <div class="branch-pane branch" data-vpn="tailscale"><p style="margin:0" class="muted">This is only temporary — enough to get in and finish Step 8, which tightens it back down to the tailnet once Tailscale is actually running.</p></div>
+        <div class="branch-pane branch" data-vpn="skip"><p style="margin:0" class="muted">Since you're skipping the VPN, this <em>is</em> your permanent rule — nothing further to change here later, aside from updating it if this IP ever changes (covered in Step 8).</p></div>
+
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="5"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="6">
+        <div class="step-head"><span class="num">6</span><h2>Provision the VM</h2></div>
+        <p>From inside <code>terraform/</code>:</p>
+        <div class="code"><pre>terraform init
+terraform plan</pre><button class="copy-btn">Copy</button></div>
+        <p>Review the plan — it should create a VCN, a subnet, an internet gateway, a default route table + security list (SSH open only to the IP you set in Step 5), and one <code>VM.Standard.A1.Flex</code> instance at 4 OCPU / 24 GB (the full Always Free ARM allotment, Ubuntu 24.04). Nothing else.</p>
+        <div class="code"><pre>terraform apply</pre><button class="copy-btn">Copy</button></div>
+        <p>Type <code>yes</code> when prompted.</p>
+        <div class="warnbox">Always Free ARM capacity is occasionally and briefly unavailable in a given region/AD ("Out of host capacity"). If <code>apply</code> fails with that error, it's not your configuration — just re-run <code>terraform apply</code> again after a bit.</div>
+        <p>Once it finishes, get the VM's public IP:</p>
+        <div class="code"><pre>terraform output instance_public_ip</pre><button class="copy-btn">Copy</button></div>
+        <p>Note it down — you'll SSH to it next. (It's an ephemeral public IP: it can change if the instance is ever stopped and restarted. <code>terraform output</code> always shows the current one.)</p>
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="6"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="7">
+        <div class="step-head"><span class="num">7</span><h2>First login &amp; bootstrap</h2></div>
+        <p>SSH in as the default Ubuntu-image user, <code>ubuntu</code>:</p>
+        <div class="code"><pre>ssh -i ~/.ssh/oracle_agent_host ubuntu@&lt;instance_public_ip&gt;</pre><button class="copy-btn">Copy</button></div>
+        <p>Get the repo onto the VM itself, at the path the scripts expect (<code>/opt/agent-host</code>):</p>
+        <div class="code"><pre>sudo git clone &lt;the-same-repo-url-from-step-2&gt; /opt/agent-host</pre><button class="copy-btn">Copy</button></div>
+        <p class="muted">Your filled-in <code>terraform.tfvars</code> and state files stay on your own computer — they're gitignored and the VM doesn't need them. Only the scripts, compose file, and systemd unit matter here.</p>
+        <p>Run the bootstrap script as root:</p>
+        <div class="code"><pre>cd /opt/agent-host
+sudo bash scripts/bootstrap.sh</pre><button class="copy-btn">Copy</button></div>
+        <p>This installs, in order: OS updates and unattended security upgrades, Docker Engine + Compose, Tailscale (not joined to a tailnet yet), the Bitwarden Secrets Manager CLI (<code>bws</code>), Herdr (an agent-pane multiplexer), Node.js 22, the Claude Code CLI, the GitHub CLI (<code>gh</code>), and UFW (default-deny incoming, SSH open for now). It's idempotent — safe to re-run any time, including later in this guide.</p>
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="7"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="8">
+        <div class="step-head"><span class="num">8</span><h2>Secure remote access</h2></div>
+        <p class="lead">This step branches on the choice you made above. Switch it any time — the content here updates to match.</p>
+
+        <div class="branch-pane branch" data-vpn="tailscale">
+          <h4><span class="dot"></span>Join your tailnet</h4>
+          <div class="code"><pre>sudo tailscale up --ssh</pre><button class="copy-btn">Copy</button></div>
+          <p>This prints a URL — open it in any browser, log into the Tailscale account from Step 1, and approve the device. Confirm it worked:</p>
+          <div class="code"><pre>tailscale status</pre><button class="copy-btn">Copy</button></div>
+          <p>Backend state should read <code>Running</code>, and the VM gets a <code>100.x</code> tailnet IP plus a name like <code>vnc-free.&lt;your-tailnet&gt;.ts.net</code>.</p>
+          <h4><span class="dot"></span>Lock SSH to the tailnet</h4>
+          <div class="code"><pre>sudo bash scripts/lockdown-ssh.sh</pre><button class="copy-btn">Copy</button></div>
+          <p>This refuses to run (to avoid locking you out) unless Tailscale already reports <code>Running</code>. It restricts the <strong>host-level</strong> firewall (UFW) to SSH only over the tailnet.</p>
+          <h4><span class="dot"></span>Tighten the cloud firewall too</h4>
+          <p>UFW is only one of two layers — the OCI security list from Step 6 still has your bootstrap IP allowed until you change it back. On your own computer, edit <code>terraform/network.tf</code> once more and swap the TCP/22 ingress <code>source</code> from your IP to the tailnet range:</p>
+          <div class="code"><pre>    source = "100.64.0.0/10"   # was "&lt;your-ip&gt;/32"</pre><button class="copy-btn">Copy</button></div>
+          <div class="code"><pre>terraform apply</pre><button class="copy-btn">Copy</button></div>
+          <p>From now on: <code>ssh ubuntu@&lt;your-tailnet-name&gt;</code> from any device joined to the same tailnet — the public IP no longer answers on port 22 at all, at either layer. <strong>Test this before closing your current SSH session</strong> — open a second terminal and confirm the tailnet address works before you lose the IP-based one.</p>
+          <p class="muted">The first SSH connection over the tailnet may itself pop up a one-time browser link ("Tailscale SSH requires an additional check") — that's Tailscale's own SSH layer double-checking the connection on top of the network rule above; approve it once per device pair.</p>
+          <div class="get">
+            <div class="hd">About the free plan</div>
+            <ul><li>Tailscale's "Personal" plan is free, non-commercial, allows up to 6 users on one tailnet and unlimited personal devices (up to 50 non-ephemeral machines) — plenty for one VM. Check <a href="https://tailscale.com/pricing" target="_blank" rel="noopener">tailscale.com/pricing</a> for the current terms.</li></ul>
+          </div>
+        </div>
+
+        <div class="branch-pane branch" data-vpn="skip">
+          <h4><span class="dot"></span>Match the host firewall to the cloud one</h4>
+          <p>The OCI security list from Step 6 already allows only your own IP at the cloud layer — this just mirrors it on the VM's own firewall (UFW), which currently still allows anyone):</p>
+          <div class="code"><pre>sudo ufw delete allow 22/tcp
+sudo ufw allow from &lt;your-ip&gt;/32 to any port 22 proto tcp
+sudo ufw reload</pre><button class="copy-btn">Copy</button></div>
+          <div class="warnbox"><strong>If your IP changes</strong> (common on home internet), you'll lock yourself out of SSH until both layers are updated from a session you still have open: re-run the <code>ufw</code> commands above with the new IP, and re-edit <code>terraform/network.tf</code>'s ingress <code>source</code> to match before running <code>terraform apply</code> again. Or use Oracle's browser-based Cloud Shell / console connection, which doesn't go through port 22, to fix it without an existing SSH session. Keep that in mind before closing your only one.</div>
+          <p>Without a VPN, nothing beyond SSH is reachable remotely — later steps that mention <code>tailscale serve</code> don't apply to you. To reach something bound to <code>127.0.0.1</code> on the VM (like n8n in Step 12), tunnel it over SSH instead:</p>
+          <div class="code"><pre>ssh -i ~/.ssh/oracle_agent_host -L 5678:127.0.0.1:5678 ubuntu@&lt;instance_public_ip&gt;</pre><button class="copy-btn">Copy</button></div>
+          <p class="muted">Then open <code>http://localhost:5678</code> on your own machine while that SSH session stays open.</p>
+        </div>
+
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="8"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="9">
+        <div class="step-head"><span class="num">9</span><h2>Store your secrets</h2></div>
+        <p class="lead">Also branches on your choice above.</p>
+
+        <div class="branch-pane branch" data-secrets="bitwarden">
+          <h4><span class="dot"></span>Create a Secrets Manager project</h4>
+          <p>Secrets Manager needs a Bitwarden <strong>organization</strong> (not a personal vault) — create one in the web vault if you don't have one, then enable Secrets Manager for it. Create a project (e.g. <code>oracle-agent-host</code>) and add these secrets by exactly these names — the compose file and scripts read them verbatim:</p>
+          <ul>
+            <li><code>N8N_ENCRYPTION_KEY</code> — any random 32+ character string, e.g. from <code>openssl rand -hex 32</code></li>
+            <li><code>N8N_HOST</code> — fill in once you know your tailnet hostname from Step 8 (or your own domain)</li>
+            <li><code>LANGSMITH_API_KEY</code> — from <a href="https://smith.langchain.com/" target="_blank" rel="noopener">smith.langchain.com</a>; only needed if you'll use the optional stack in Step 12</li>
+            <li><code>LANGGRAPH_POSTGRES_PASSWORD</code> — random strong password</li>
+            <li><code>REDIS_PASSWORD</code> — random strong password</li>
+            <li><code>ANTHROPIC_API_KEY</code> — from <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a></li>
+          </ul>
+          <p>Create a <strong>machine account</strong> scoped to that project, and generate its access token — it's shown once, copy it immediately.</p>
+          <h4><span class="dot"></span>Hand the token to the VM</h4>
+          <div class="code"><pre>sudo bash scripts/secrets-setup.sh</pre><button class="copy-btn">Copy</button></div>
+          <p>Paste the access token, then the project ID, when prompted. Both are typed straight into your own terminal and stored root-only (<code>chmod 600</code>) under <code>/etc/agent-host/</code> — never sent anywhere else, never through Claude.</p>
+          <div class="get">
+            <div class="hd">About the free plan</div>
+            <ul><li>Bitwarden's free Secrets Manager plan covers up to 2 users, 3 projects, and 3 machine accounts — enough for this. Check <a href="https://bitwarden.com/help/secrets-manager-plans" target="_blank" rel="noopener">bitwarden.com/help/secrets-manager-plans</a> for current limits.</li></ul>
+          </div>
+        </div>
+
+        <div class="branch-pane branch" data-secrets="apikey">
+          <p>This path covers one secret — an Anthropic API key — for Claude Code itself. It does <strong>not</strong> cover the optional n8n/LangGraph stack in Step 12, which needs several secrets; use Bitwarden for that, or adapt it by hand.</p>
+          <p>Get a key from <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a> → API Keys → Create Key. If this will run unattended (see Step 11), consider giving it its own monthly spend cap and alert in the Console.</p>
+          <p>The repo's <code>agent-apikey-setup.sh</code> script is written for a per-project autonomous-agent user — see Step 11. For your own interactive session as <code>ubuntu</code>, the simplest route is to just export it in your shell:</p>
+          <div class="code"><pre>export ANTHROPIC_API_KEY="sk-ant-..."</pre><button class="copy-btn">Copy</button></div>
+          <p class="muted">Or skip the key entirely and log Claude Code into your Claude.ai subscription instead — see Step 10.</p>
+        </div>
+
+        <div class="branch-pane branch" data-secrets="skip">
+          <p>No automation at all. Wherever a script in this repo expects a Bitwarden token or a key file, you do the equivalent by hand, every time:</p>
+          <ul>
+            <li>For Claude Code: <code>export ANTHROPIC_API_KEY="sk-ant-..."</code> before running <code>claude</code>, or just log into your Claude.ai subscription instead (Step 10).</li>
+            <li>For the optional stack in Step 12: write your own env file (e.g. <code>/opt/agent-host/compose/.env</code>) with <code>N8N_ENCRYPTION_KEY</code>, <code>N8N_HOST</code>, <code>LANGSMITH_API_KEY</code>, <code>LANGGRAPH_POSTGRES_PASSWORD</code>, <code>REDIS_PASSWORD</code>, <code>ANTHROPIC_API_KEY</code>, then start the stack directly instead of using <code>compose-up.sh</code> (which hardcodes a <code>bws run</code> call):</li>
+          </ul>
+          <div class="code"><pre>docker compose -f compose/docker-compose.yml --env-file .env up -d --build</pre><button class="copy-btn">Copy</button></div>
+          <p class="muted">Less convenient, but there's nothing extra to create or trust — the trade-off is doing this again by hand every time the stack restarts.</p>
+        </div>
+
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="9"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="10">
+        <div class="step-head"><span class="num">10</span><h2>Claude Code CLI</h2></div>
+        <p>Already installed system-wide by <code>bootstrap.sh</code> in Step 7 — this just logs it in.</p>
+        <div class="code"><pre>claude</pre><button class="copy-btn">Copy</button></div>
+        <p>The first run either prints a login URL (open it on any device, sign into your Claude.ai account) or, if <code>ANTHROPIC_API_KEY</code> is already exported in your shell, uses that Console key instead — no login prompt.</p>
+        <div class="branch-pane branch" data-secrets="bitwarden">
+          <p>Since you're using Bitwarden: the day-to-day way to start a session with every project secret injected as an environment variable is:</p>
+          <div class="code"><pre>BWS_ACCESS_TOKEN="$(cat /etc/agent-host/bws-access-token)" \
+  bws run --project-id "$(cat /etc/agent-host/bws-project-id)" -- claude</pre><button class="copy-btn">Copy</button></div>
+          <p class="muted">Worth turning into a shell alias.</p>
+        </div>
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="10"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="11">
+        <div class="step-head"><span class="num">11</span><h2>Autonomous agents</h2><span class="optional-pill">Optional</span></div>
+        <p class="lead">Skip this entirely if you only want an interactive Claude Code session (Step 10 is already enough for that). Use this when you want an agent left running continuously and unattended on a specific project, isolated from your own session and from any other agent on the box.</p>
+
+        <h4><span class="dot"></span>One-time per project</h4>
+        <div class="code"><pre>sudo bash scripts/provision-agent-user.sh &lt;project-name&gt;</pre><button class="copy-btn">Copy</button></div>
+        <p>Creates a dedicated Linux user <code>agent-&lt;project-name&gt;</code> (no sudo, no password login), a systemd slice capping it at 200% CPU / 4&nbsp;GB RAM, and a narrow Claude Code permission profile at <code>~/projects/&lt;project-name&gt;/.claude/settings.json</code> that denies reading secrets/<code>.ssh</code>, denies <code>curl</code>/<code>wget</code>/<code>ssh</code>/<code>scp</code>/<code>sudo</code>/WebFetch, and denies force-pushes and <code>rm -rf</code>.</p>
+
+        <p>Clone that project's own code as the new user (into the folder the script already created — don't overwrite its <code>.claude/</code> directory):</p>
+        <div class="code"><pre>sudo -u agent-&lt;project-name&gt; -i git clone &lt;that-project's-repo-url&gt; ~/projects/&lt;project-name&gt;</pre><button class="copy-btn">Copy</button></div>
+
+        <h4><span class="dot"></span>Give this agent its own secret</h4>
+        <div class="branch-pane branch" data-secrets="bitwarden">
+          <p>Create a <strong>separate</strong> Bitwarden Secrets Manager project containing only what this agent needs — never a copy of your own master token. Then, as the new user:</p>
+          <div class="code"><pre>sudo -u agent-&lt;project-name&gt; -i bash /opt/agent-host/scripts/agent-secrets-setup.sh</pre><button class="copy-btn">Copy</button></div>
+        </div>
+        <div class="branch-pane branch" data-secrets="apikey">
+          <div class="code"><pre>sudo -u agent-&lt;project-name&gt; -i bash /opt/agent-host/scripts/agent-apikey-setup.sh</pre><button class="copy-btn">Copy</button></div>
+          <p>Paste just this agent's own Anthropic key from <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a>. Give it its own monthly spend cap in the Console — a hard dollar ceiling, separate from your plan's usage limits, so a runaway agent can't run up an unbounded bill.</p>
+        </div>
+        <div class="branch-pane branch" data-secrets="skip">
+          <p>Log into this user's own shell and export the key by hand before starting it, the same way you're doing everywhere else:</p>
+          <div class="code"><pre>sudo -u agent-&lt;project-name&gt; -i bash -c 'export ANTHROPIC_API_KEY="sk-ant-..."; exec bash'</pre><button class="copy-btn">Copy</button></div>
+        </div>
+
+        <h4><span class="dot"></span>Widen its permissions, deliberately</h4>
+        <p>Edit <code>~/projects/&lt;project-name&gt;/.claude/settings.json</code>'s <code>allow</code> list to add whatever build/test commands this project actually needs — it starts deliberately narrow.</p>
+
+        <h4><span class="dot"></span>Once, covers every agent user</h4>
+        <div class="code"><pre>sudo bash /opt/agent-host/scripts/setup-agent-egress.sh</pre><button class="copy-btn">Copy</button></div>
+        <p>Firewalls <em>all</em> outbound traffic from every <code>agent-*</code> user down to DNS plus the hosts listed in <code>scripts/agent-egress-allowlist.txt</code> (ships with Anthropic, GitHub, npm, Bitwarden, and Vercel already listed). Even if an agent were compromised or prompt-injected, it physically cannot reach an attacker-controlled host. Add a line to that file for any host a project genuinely needs — it's picked up automatically within 5 minutes, no firewall rules to edit by hand.</p>
+
+        <h4><span class="dot"></span>Day to day</h4>
+        <p>Open a Herdr pane (installed for the <code>ubuntu</code> user in Step 7) and:</p>
+        <div class="code"><pre>sudo -u agent-&lt;project-name&gt; -i ~/bin/start.sh</pre><button class="copy-btn">Copy</button></div>
+        <p>Give it its standing instruction, detach. Reattach from any device on your tailnet (or SSH access, if you skipped the VPN) any time to check on it — nothing about the isolation depends on the pane staying open.</p>
+
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="11"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="12">
+        <div class="step-head"><span class="num">12</span><h2>n8n + LangGraph stack</h2><span class="optional-pill">Optional</span></div>
+        <p class="lead">Bundled in the repo but disabled by default — only start this if you actually want a visual workflow tool (n8n) and/or a self-hosted LangGraph Platform API running next to your agents. Skip it otherwise.</p>
+        <div class="branch-pane branch" data-secrets="apikey">
+          <div class="warnbox">You picked the flat API-key path in Step 9. This stack's start script (<code>compose-up.sh</code>) hardcodes a Bitwarden <code>bws run</code> call for its secrets — either switch to Bitwarden for this piece, or write your own <code>.env</code> file (see the "skip" note in Step 9) and start the stack with <code>docker compose --env-file</code> directly.</div>
+        </div>
+        <div class="branch-pane branch" data-secrets="skip">
+          <div class="warnbox">You picked "skip" for secrets in Step 9. See the manual <code>.env</code> + <code>docker compose --env-file</code> instructions there before starting this stack.</div>
+        </div>
+        <h4><span class="dot"></span>Start it once, in the foreground</h4>
+        <div class="code"><pre>sudo bash scripts/compose-up.sh</pre><button class="copy-btn">Copy</button></div>
+        <p>Pulls every secret fresh from Bitwarden, then starts n8n, Postgres, Redis, and the LangGraph API container. Watch the logs for a clean startup.</p>
+        <h4><span class="dot"></span>Make it survive reboots</h4>
+        <div class="code"><pre>sudo systemctl enable --now agent-host</pre><button class="copy-btn">Copy</button></div>
+        <p>Runs <code>compose-up.sh</code> via systemd at boot, pulling fresh secrets every time.</p>
+        <h4><span class="dot"></span>Reaching it</h4>
+        <p>Both n8n (port 5678) and the LangGraph API (port 8123) are bound to <code>127.0.0.1</code> only — nothing is exposed to the public internet.</p>
+        <div class="branch-pane branch" data-vpn="tailscale">
+          <div class="code"><pre>tailscale serve https / 5678</pre><button class="copy-btn">Copy</button></div>
+          <p>Publishes n8n over HTTPS to your tailnet only. Repeat with a different path/port for the LangGraph API if you want it reachable too.</p>
+        </div>
+        <div class="branch-pane branch" data-vpn="skip">
+          <p>Without a VPN, use the SSH tunnel from Step 8 instead of exposing these ports any other way.</p>
+        </div>
+        <h4><span class="dot"></span>Your actual agent logic</h4>
+        <p>Lives in <code>langgraph/graph.py</code> — it ships with one placeholder tool (returns the current time) wired into a basic Claude-backed ReAct loop. Swap it for your real graph whenever you're ready; the Dockerfile and <code>langgraph.json</code> around it don't need to change for a straightforward swap.</p>
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="12"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next">Next &rarr;</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="13">
+        <div class="step-head"><span class="num">13</span><h2>Steady state &amp; upkeep</h2></div>
+        <p>What runs on its own from here:</p>
+        <ul>
+          <li>Docker, Tailscale, the <code>bws</code> CLI, Node, Claude Code, and <code>gh</code> stay installed; <code>unattended-upgrades</code> patches the OS automatically.</li>
+        </ul>
+        <div class="branch-pane branch" data-vpn="tailscale"><p style="margin:0">SSH stays tailnet-only; nothing re-opens it unless you run <code>sudo bash scripts/bootstrap.sh</code> again <em>before</em> re-joining Tailscale (it only reopens port 22 to the world if it doesn't detect an existing tailnet lockdown).</p></div>
+        <div class="branch-pane branch" data-secrets="bitwarden"><p style="margin:0">Any script run in Step 11 keeps self-healing its egress rules every 5 minutes, including after a reboot.</p></div>
+        <div class="branch-pane branch" data-secrets="apikey"><p style="margin:0">Same self-healing egress rules apply if you provisioned any autonomous agents in Step 11, independent of which secrets path you chose.</p></div>
+        <div class="branch-pane branch" data-secrets="skip"><p style="margin:0">Same self-healing egress rules apply if you provisioned any autonomous agents in Step 11, independent of which secrets path you chose.</p></div>
+        <ul>
+          <li>If you enabled it in Step 12, the n8n/LangGraph stack restarts on boot with fresh secrets.</li>
+        </ul>
+
+        <h4><span class="dot"></span>Re-running things is safe</h4>
+        <p><code>scripts/bootstrap.sh</code> checks before every action — re-run it any time, on this VM or a new one, with no ill effects.</p>
+
+        <h4><span class="dot"></span>Checking for drift</h4>
+        <div class="code"><pre>terraform plan</pre><button class="copy-btn">Copy</button></div>
+        <p>Run from your own computer's <code>terraform/</code> folder occasionally — it should always say "no changes" when nothing's drifted from what's defined in the <code>.tf</code> files.</p>
+
+        <h4><span class="dot"></span>Adding another autonomous-agent project later</h4>
+        <p>Only Step 11 needs repeating — Steps 1–10 are one-time setup for the VM itself.</p>
+
+        <h4><span class="dot"></span>Staying on Always Free — no surprise charges</h4>
+        <p>Everything here stays free as long as you don't add resources beyond this repo's defaults: the ARM pool (up to 4 OCPU / 24&nbsp;GB total, what <code>instance.tf</code> uses) and the separate AMD <code>E2.1.Micro</code> pool (up to 2 instances) can both run at once without conflict, but <strong>boot/block storage is a shared 200&nbsp;GB allowance</strong> — the default <code>boot_volume_size_in_gbs = 200</code> already uses all of it on one volume, so adding any other volume will bill unless you shrink this one first. If <code>terraform plan</code> ever shows resources you didn't expect before you <code>apply</code>, that's your cue to check.</p>
+
+        <h4><span class="dot"></span>Tearing it all down</h4>
+        <div class="code"><pre>terraform destroy</pre><button class="copy-btn">Copy</button></div>
+        <p>Removes the VM and all networking. Since every resource here stays within the Always Free shapes and limits above, there's nothing left on the Oracle side to be billed for.</p>
+        <div class="branch-pane branch" data-vpn="tailscale">
+          <p><strong>Tailscale</strong> — destroying the VM doesn't remove it from your tailnet, it just goes offline. Remove the device yourself at <a href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener">login.tailscale.com/admin/machines</a>.</p>
+        </div>
+        <div class="branch-pane branch" data-secrets="bitwarden">
+          <p><strong>Bitwarden</strong> — delete the Secrets Manager project and/or revoke the machine account's access token in the org's Secrets Manager settings, if you're done with it.</p>
+        </div>
+        <p class="muted">Locally: delete <code>terraform.tfvars</code>, the SSH key pair you generated, and <code>terraform.tfstate*</code> if you're done for good.</p>
+
+        <div class="step-foot">
+          <label class="check"><input type="checkbox" class="mark-done" data-id="13"> Mark this step done</label>
+          <div class="navbtns"><button class="foot-btn" data-nav="prev">&larr; Back</button><button class="foot-btn primary" data-nav="next" disabled>Done</button></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "agent-host-guide-v1";
+  var STEP_META = [
+    {id:1,  label:"Accounts & local tools"},
+    {id:2,  label:"Get the repo"},
+    {id:3,  label:"Generate your SSH key"},
+    {id:4,  label:"OCI CLI & your account details"},
+    {id:5,  label:"Fill in Terraform values"},
+    {id:6,  label:"Provision the VM"},
+    {id:7,  label:"First login & bootstrap"},
+    {id:8,  label:"Secure remote access", branch:"vpn"},
+    {id:9,  label:"Store your secrets", branch:"secrets"},
+    {id:10, label:"Claude Code CLI"},
+    {id:11, label:"Autonomous agents", optional:true},
+    {id:12, label:"n8n + LangGraph stack", optional:true},
+    {id:13, label:"Steady state & upkeep"}
+  ];
+  var VPN_LABEL = {tailscale:"Tailscale", skip:"IP allow-list"};
+  var SECRETS_LABEL = {bitwarden:"Bitwarden", apikey:"API-key file", skip:"manual"};
+
+  var state = {secrets:"bitwarden", vpn:"tailscale", done:{}, current:1};
+  try{
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if(saved && typeof saved === "object"){
+      state.secrets = saved.secrets || state.secrets;
+      state.vpn = saved.vpn || state.vpn;
+      state.done = saved.done || {};
+      state.current = saved.current || 1;
+    }
+  }catch(e){}
+
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  function applyChoices(){
+    document.body.setAttribute("data-secrets", state.secrets);
+    document.body.setAttribute("data-vpn", state.vpn);
+    var sr = document.querySelector('input[name="secrets"][value="'+state.secrets+'"]');
+    if(sr) sr.checked = true;
+    var vr = document.querySelector('input[name="vpn"][value="'+state.vpn+'"]');
+    if(vr) vr.checked = true;
+  }
+
+  document.querySelectorAll('input[name="secrets"]').forEach(function(r){
+    r.addEventListener("change", function(){ state.secrets = r.value; save(); applyChoices(); renderNav(); });
+  });
+  document.querySelectorAll('input[name="vpn"]').forEach(function(r){
+    r.addEventListener("change", function(){ state.vpn = r.value; save(); applyChoices(); renderNav(); });
+  });
+
+  function renderNav(){
+    var nav = document.getElementById("step-nav");
+    var html = "";
+    STEP_META.forEach(function(s){
+      var isDone = !!state.done[s.id];
+      var isActive = state.current === s.id;
+      var branchTxt = "";
+      if(s.branch === "vpn") branchTxt = VPN_LABEL[state.vpn];
+      if(s.branch === "secrets") branchTxt = SECRETS_LABEL[state.secrets];
+      if(s.optional) branchTxt = branchTxt ? branchTxt + " · optional" : "optional";
+      html += '<button type="button" class="'+(isActive?"active ":"")+(isDone?"done":"")+'" data-step="'+s.id+'">'
+            + '<span class="num">'+(isDone?"✓":s.id)+'</span>'
+            + '<span class="lbl">'+s.label + (branchTxt ? '<span class="branch">'+branchTxt+'</span>' : '') + '</span>'
+            + '</button>';
+    });
+    html += '<hr><button type="button" class="reset-link" id="reset-progress">Reset progress</button>';
+    nav.innerHTML = html;
+    nav.querySelectorAll("button[data-step]").forEach(function(btn){
+      btn.addEventListener("click", function(){ goTo(parseInt(btn.getAttribute("data-step"),10)); });
+    });
+    var resetBtn = document.getElementById("reset-progress");
+    if(resetBtn) resetBtn.addEventListener("click", function(){
+      state.done = {}; save(); renderNav();
+    });
+  }
+
+  function renderProgress(){
+    var doneCount = Object.keys(state.done).filter(function(k){return state.done[k];}).length;
+    document.getElementById("progress-label").textContent = "Step " + state.current + " of " + STEP_META.length;
+    document.getElementById("progress-count").textContent = doneCount + " of " + STEP_META.length + " complete";
+    document.getElementById("progress-bar").style.width = Math.round(doneCount/STEP_META.length*100) + "%";
+  }
+
+  function goTo(id){
+    state.current = Math.max(1, Math.min(STEP_META.length, id));
+    save();
+    document.querySelectorAll(".step").forEach(function(el){
+      el.classList.toggle("active", parseInt(el.getAttribute("data-step"),10) === state.current);
+    });
+    renderNav();
+    renderProgress();
+    var active = document.querySelector(".step.active");
+    if(active && window.innerWidth <= 860) active.scrollIntoView({block:"start"});
+  }
+
+  document.addEventListener("click", function(e){
+    var t = e.target.closest(".copy-btn");
+    if(!t) return;
+    var pre = t.parentElement.querySelector("pre");
+    var text = pre ? pre.textContent : "";
+    var done = function(){ var orig = t.textContent; t.textContent = "Copied"; setTimeout(function(){ t.textContent = orig; }, 1200); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ selectFallback(pre); });
+    } else { selectFallback(pre); }
+  });
+  function selectFallback(pre){
+    if(!pre) return;
+    var range = document.createRange();
+    range.selectNodeContents(pre);
+    var sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+  }
+
+  document.addEventListener("click", function(e){
+    var t = e.target.closest(".mark-done");
+    if(!t) return;
+    var id = parseInt(t.getAttribute("data-id"),10);
+    state.done[id] = t.checked;
+    save();
+    renderNav();
+    renderProgress();
+  });
+  document.addEventListener("click", function(e){
+    var t = e.target.closest("[data-nav]");
+    if(!t) return;
+    goTo(state.current + (t.getAttribute("data-nav") === "next" ? 1 : -1));
+  });
+
+  renderNav();
+  renderProgress();
+  applyChoices();
+  goTo(state.current);
+
+  document.querySelectorAll(".mark-done").forEach(function(cb){
+    var id = parseInt(cb.getAttribute("data-id"),10);
+    cb.checked = !!state.done[id];
+  });
+})();
+</script>
